@@ -14,61 +14,17 @@
     <!-- Bootstrap JS -->
     <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
-
     <!-- Marked.js -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/marked@18.4.4/lib/marked.umd.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js"></script>
     
     <!-- idb-keyval (IndexedDB Wrapper Promisificado) -->
-    <script src="https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/idb-keyval@6.3.0/dist/umd.js"></script>
 
-    <style>
-        textarea { resize: vertical; }
-        .json-preview { 
-            background: #0d0614; 
-            color: #00ffcc; 
-            padding: 15px; 
-            border-radius: 8px;
-            border: 1px solid #ea39b8;
-            max-height: 60vh;
-            overflow-y: auto;
-            font-family: monospace;
-        }
-        .card { background-color: rgba(20, 10, 30, 0.8); }
-        .markdown-reader p { margin-bottom: 1rem; text-align: justify; }
-        .markdown-reader h1, .markdown-reader h2, .markdown-reader h3 { color: #ea39b8; margin-top: 1.5rem; }
+    <script defer src="js/app.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
 
-        /* Estilos Mobile First para as Abas */
-        @media (max-width: 767.98px) {
-            body { 
-                padding-bottom: 85px; /* Espaço para a barra inferior fixa */
-            }
-            .mobile-tab-content:not(.active-tab) {
-                display: none !important;
-            }
-            /* Ocultar scrollbar na navbar inferior se vazar */
-            .navbar-bottom { overflow-x: auto; }
-        }
-        
-        /* Scrollbar customizada para o tema Vapor e para evitar sobreposição */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #140a1e; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb { background: #ea39b8; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #00ffcc; }
-        
-        .btn-bottom-nav {
-            border: none;
-            background: transparent;
-            padding: 0.5rem;
-            opacity: 0.6;
-            transition: all 0.3s ease;
-        }
-        .btn-bottom-nav.active {
-            opacity: 1;
-            transform: scale(1.1);
-        }
-    </style>
+    <link href="css/styles.css" rel="stylesheet">
 </head>
 <body>
 
@@ -77,7 +33,7 @@
     <!-- Input de arquivo invisível movido para DENTRO do escopo Alpine -->
     <input type="file" id="fileInputMd" accept=".md" class="d-none" @change="loadMd($event)">
 
-    <header class="pb-3 mb-4 border-bottom d-flex justify-content-between align-items-center sticky-top bg-dark pt-3" style="z-index: 1040;">
+    <header class="app-header pb-3 mb-4 border-bottom d-flex justify-content-between align-items-center sticky-top bg-dark pt-3">
         <h1 class="h4 mb-0 text-primary fw-bold">📚 LN Studio</h1>
         
         <!-- Botões do Topo (Apenas Desktop) -->
@@ -135,7 +91,7 @@
     </div>
 
     <!-- Alertas de Status -->
-    <div x-show="statusMessage" class="alert alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3 w-75 shadow-lg text-center" :class="'alert-' + statusType" role="alert" style="display: none; z-index: 1060;" x-transition>
+    <div x-show="statusMessage" class="status-alert alert alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3 w-75 shadow-lg text-center" :class="'alert-' + statusType" role="alert" x-transition x-cloak aria-live="polite">
         <span class="fw-bold" x-text="statusMessage"></span>
         <button type="button" class="btn-close" @click="statusMessage = ''"></button>
     </div>
@@ -152,8 +108,8 @@
                     <!-- Nova Seção: Capa da Obra -->
                     <div class="mb-3 text-center">
                         <label class="form-label fw-bold text-info">Capa da Obra</label>
-                        <div class="border border-secondary rounded p-2 mb-2" style="background: rgba(0,0,0,0.3); min-height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;" @click="document.getElementById('coverInput').click()">
-                            <img x-show="jsonState.obra.capa" :src="jsonState.obra.capa" style="max-width: 100%; max-height: 250px; object-fit: contain;">
+                        <div class="cover-picker border border-secondary rounded p-2 mb-2" @click="document.getElementById('coverInput').click()">
+                            <img x-show="jsonState.obra.capa" :src="jsonState.obra.capa" class="cover-image">
                             <span x-show="!jsonState.obra.capa" class="text-muted">📁 Clique para Adicionar Imagem</span>
                         </div>
                         <input type="file" id="coverInput" accept="image/*" class="d-none" @change="loadCover($event)">
@@ -202,7 +158,7 @@
                 </div>
                 <div class="card-body d-flex flex-column">
                     <p class="small text-muted mb-2">Cole aqui a resposta JSON gerada pela IA.</p>
-                    <textarea class="form-control flex-grow-1 mb-3" x-model="aiResponseText" placeholder='{\n  "acao_executada": "NOVO_CAPITULO_GERADO",\n  "capitulo": { ... }\n}' style="font-family: monospace; min-height: 200px;"></textarea>
+                    <textarea class="ai-response-input form-control flex-grow-1 mb-3" x-model="aiResponseText" placeholder='{\n  "acao_executada": "NOVO_CAPITULO_GERADO",\n  "capitulo": { ... }\n}'></textarea>
                     <button class="btn btn-success w-100 fw-bold py-3" @click.prevent="processResponse()">
                         ⚙️ Processar Resposta
                     </button>
@@ -222,7 +178,7 @@
                 <div class="card-body row g-3">
                     <div class="col-md-4">
                         <h6 class="fw-bold text-info border-bottom border-secondary pb-2">Ganchos Pendentes (<span x-text="jsonState.canonico.ganchos_pendentes.length"></span>)</h6>
-                        <ul class="list-group list-group-flush small pe-2" style="max-height: 250px; overflow-y: auto;">
+                        <ul class="canon-scroll list-group list-group-flush small pe-2">
                             <template x-for="(gancho, index) in jsonState.canonico.ganchos_pendentes" :key="index">
                                 <li class="list-group-item bg-transparent text-light border-secondary px-0" x-text="gancho"></li>
                             </template>
@@ -231,13 +187,13 @@
                     </div>
                     <div class="col-md-4">
                         <h6 class="fw-bold text-warning border-bottom border-secondary pb-2">Capítulos (<span x-text="jsonState.capitulos_arquivados.length"></span>)</h6>
-                        <ul class="list-group list-group-flush small pe-2" style="max-height: 250px; overflow-y: auto;">
+                        <ul class="canon-scroll list-group list-group-flush small pe-2">
                             <template x-for="(cap, index) in jsonState.capitulos_arquivados" :key="index">
                                 <li class="list-group-item bg-transparent text-light border-secondary px-0 d-flex flex-column gap-2">
                                     <div>
                                         <strong class="text-warning" x-text="'Cap ' + cap.numero + ':'"></strong> 
                                         <span x-text="cap.titulo"></span>
-                                        <span class="badge bg-dark border border-secondary text-muted ms-2" x-show="!jsonState.canonico.capitulos.some(c => c.numero === cap.numero)" style="font-size: 0.65rem;" title="Já consolidado no Resumo Acumulado">📁 Arquivado</span>
+                                        <span class="archive-badge badge bg-dark border border-secondary text-muted ms-2" x-show="!jsonState.canonico.capitulos.some(c => c.numero === cap.numero)" title="Já consolidado no Resumo Acumulado">📁 Arquivado</span>
                                     </div>
                                     <button class="btn btn-sm btn-outline-info w-100" @click.prevent="readChapter(cap)">📖 Ler Capítulo</button>
                                 </li>
@@ -248,7 +204,7 @@
                     <div class="col-md-4">
                         <h6 class="fw-bold text-success border-bottom border-secondary pb-2">Resumo Acumulado</h6>
                         <p class="small text-muted" x-show="!jsonState.canonico.resumo_acumulado">Nenhum resumo consolidado ainda.</p>
-                        <p class="small text-light pe-2" style="max-height: 250px; overflow-y: auto;" x-text="jsonState.canonico.resumo_acumulado"></p>
+                        <p class="canon-scroll small text-light pe-2" x-text="jsonState.canonico.resumo_acumulado"></p>
                     </div>
                 </div>
             </div>
@@ -259,15 +215,15 @@
         <div class="container-fluid d-flex justify-content-around p-1">
             <button class="btn-bottom-nav d-flex flex-column align-items-center flex-grow-1" :class="activeTab === 'config' ? 'active text-primary' : 'text-secondary'" @click="activeTab = 'config'">
                 <span class="fs-4 lh-1 mb-1">⚙️</span>
-                <span style="font-size: 0.7rem; font-weight: bold;">Config</span>
+                <span class="mobile-nav-label">Config</span>
             </button>
             <button class="btn-bottom-nav d-flex flex-column align-items-center flex-grow-1 border-start border-end border-secondary" :class="activeTab === 'ai' ? 'active text-success' : 'text-secondary'" @click="activeTab = 'ai'">
                 <span class="fs-4 lh-1 mb-1">🤖</span>
-                <span style="font-size: 0.7rem; font-weight: bold;">Gerar (IA)</span>
+                <span class="mobile-nav-label">Gerar (IA)</span>
             </button>
             <button class="btn-bottom-nav d-flex flex-column align-items-center flex-grow-1" :class="activeTab === 'canon' ? 'active text-info' : 'text-secondary'" @click="activeTab = 'canon'">
                 <span class="fs-4 lh-1 mb-1">📖</span>
-                <span style="font-size: 0.7rem; font-weight: bold;">Cânone</span>
+                <span class="mobile-nav-label">Cânone</span>
             </button>
         </div>
     </nav>
@@ -299,7 +255,7 @@
                     <h5 class="modal-title text-info fw-bold" id="leituraModalLabel" x-text="chapterToRead ? 'Capítulo ' + chapterToRead.numero + ' - ' + chapterToRead.titulo : ''"></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body text-light markdown-reader" style="font-size: 1.1rem; line-height: 1.7;">
+                <div class="chapter-reader modal-body text-light markdown-reader">
                     <div x-html="renderedChapterContent"></div>
                 </div>
                 <div class="modal-footer border-info">
@@ -340,522 +296,6 @@
 
 </div>
 
-<script>
-// Função para gerar um ID Único universal
-const generateId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
 
-function getBaseJson() {
-    return {
-        "id": generateId(),
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "_instrucoes_de_execucao": {
-            "objetivo": "Você é um motor de geração, validação e manutenção canônica de Light Novels. Execute o algoritmo de decisão antes de gerar qualquer conteúdo e responda ESTRITAMENTE com a estrutura JSON descrita em 'esquema_de_resposta_esperado'.",
-            "algoritmo_de_decisao_pre_geracao": [
-                "1. AVALIAÇÃO DE LIMITE (CONSOLIDAÇÃO):",
-                "   - Conte os itens no array 'canonico.capitulos'.",
-                "   - SE a quantidade for IGUAL ou SUPERIOR a 'controle.limite_capitulos_para_resumo':",
-                "     * NÃO GERE UM NOVO CAPÍTULO.",
-                "     * Execute a CONSOLIDAÇÃO: crie um resumo global fundindo 'canonico.resumo_acumulado' com o conteúdo dos capítulos em 'canonico.capitulos'.",
-                "     * Atualize 'canonico.biblia_da_obra' com novos fatos/personagens.",
-                "     * Limpe da lista 'canonico.ganchos_pendentes' os ganchos que foram resolvidos.",
-                "     * Defina 'acao_executada' como 'RESUMO_E_BIBLIA_ATUALIZADOS'.",
-                "     * Retorne 'novo_resumo_acumulado', 'nova_biblia_da_obra', 'ganchos_pendentes' e defina 'novos_capitulos' como [].",
-                "     * ENCERRE A EXECUÇÃO AQUI.",
-                "   - SENÃO, prossiga para o passo 2.",
-                "2. AVALIAÇÃO DE REVISÃO / PRÓXIMO CAPÍTULO:",
-                "   - SE o último capítulo em 'canonico.capitulos' violou gêneros/elementos obrigatórios ou o cânone:",
-                "     * Crie o PRÓXIMO capítulo como uma CORREÇÃO NARRATIVA para readequar a história.",
-                "     * Defina 'acao_executada' como 'REVISAO_E_CORRECAO_GERADA'.",
-                "   - SENÃO:",
-                "     * Crie o PRÓXIMO capítulo.",
-                "     * SE 'obra.titulo' for null ou vazio, crie também um título oficial para a obra em 'obra_info.titulo'.",
-                "     * Defina 'acao_executada' como 'NOVO_CAPITULO_GERADO'.",
-                "3. ATUALIZAÇÃO DE GANCHOS (OBRIGATÓRIO AO GERAR CAPÍTULO):",
-                "   - Ao gerar um capítulo, reavalie a lista 'canonico.ganchos_pendentes'.",
-                "   - Mantenha os abertos, remova os resolvidos e ADICIONE novos mistérios/ganchos gerados na lista."
-            ],
-            "regras_de_ouro_narrativas": [
-            "NUNCA contradizer o passado canônico presente na Bíblia, Resumo e Capítulos anteriores.",
-            "Respeitar obrigatoriamente os gêneros e elementos descritos em 'obra'.",
-            "FORMATO DO CONTEÚDO: 'capitulo.conteudo_markdown' deve conter APENAS o corpo narrativo. É PROIBIDO iniciar o texto com título ou numeração.",
-            "TAMANHO DO CAPÍTULO: O texto do capítulo DEVE ser extenso e detalhado, contendo estritamente entre 3000 e 5000 palavras."
-        ],
-        "esquema_de_resposta_esperado": {
-            "regras_de_saida": "Responda EXCLUSIVAMENTE com o JSON abaixo, variando de acordo com a 'acao_executada':",
-                "estrutura_se_gerou_capitulo": {
-                    "acao_executada": "NOVO_CAPITULO_GERADO | REVISAO_E_CORRECAO_GERADA",
-                    "relatorio_revisao": { "capitulo_anterior_aprovado": true, "observacoes": "..." },
-                    "obra_info": { "titulo": "..." },
-                    "capitulo": { "numero": 1, "titulo": "...", "conteudo_markdown": "..." },
-                    "ganchos_pendentes": ["..."]
-                },
-                "estrutura_se_consolidou_resumo": {
-                    "acao_executada": "RESUMO_E_BIBLIA_ATUALIZADOS",
-                    "mensagem": "...",
-                    "atualizacao_canonico": {
-                        "nova_biblia_da_obra": { "regras_do_mundo": "", "personagens": [], "fatos_estabelecidos": [] },
-                        "novo_resumo_acumulado": "...",
-                        "novos_capitulos": []
-                    },
-                    "ganchos_pendentes": ["..."]
-                }
-            }
-        },
-        "obra": {
-            "titulo": null,
-            "capa": null,
-            "generos": [],
-            "elementos_obrigatorios": []
-        },
-        "controle": {
-            "proximo_capitulo_numero": 1,
-            "limite_capitulos_para_resumo": 5
-        },
-        "canonico": {
-            "biblia_da_obra": {
-                "regras_do_mundo": "",
-                "personagens": [],
-                "fatos_estabelecidos": []
-            },
-            "resumo_acumulado": "",
-            "ganchos_pendentes": [],
-            "capitulos": []
-        },
-        "capitulos_arquivados": []
-    };
-}
-
-function lightNovelApp() {
-    return {
-        jsonState: getBaseJson(),
-        aiResponseText: '',
-        statusMessage: '',
-        statusType: 'info',
-        chapterToRead: null,
-        activeTab: 'config', // Controle das abas Mobile: 'config', 'ai', 'canon'
-        savedWorks: [], // Armazena a lista de saves do IndexedDB
-
-        getAiPayload() {
-            // Cria uma cópia limpa e esconde o arquivo gigante da IA
-            let payload = JSON.parse(JSON.stringify(this.jsonState));
-            delete payload.capitulos_arquivados;
-            delete payload.id; // Remove o ID para não poluir o JSON enviado à IA
-            
-            // Limpa as linhas em branco e espaços sobressalentes ANTES de ir para a IA
-            if(payload.obra.generos) {
-                payload.obra.generos = payload.obra.generos.map(s => s.trim()).filter(s => s !== '');
-            }
-            if(payload.obra.elementos_obrigatorios) {
-                payload.obra.elementos_obrigatorios = payload.obra.elementos_obrigatorios.map(s => s.trim()).filter(s => s !== '');
-            }
-            
-            return payload;
-        },
-
-        get generosText() { return this.jsonState.obra.generos.join('\n'); },
-        set generosText(val) { this.jsonState.obra.generos = val.split('\n'); },
-
-        get elementosText() { return this.jsonState.obra.elementos_obrigatorios.join('\n'); },
-        set elementosText(val) { this.jsonState.obra.elementos_obrigatorios = val.split('\n'); },
-
-        get renderedChapterContent() {
-            if (!this.chapterToRead || !this.chapterToRead.conteudo_markdown) return '';
-            try {
-                return marked.parse(this.chapterToRead.conteudo_markdown);
-            } catch (e) {
-                return "<p class='text-danger'>Erro ao renderizar o markdown do capítulo.</p>";
-            }
-        },
-
-        notify(msg, type = 'info') {
-            this.statusMessage = msg;
-            this.statusType = type;
-            setTimeout(() => { if(this.statusMessage === msg) this.statusMessage = ''; }, 4000);
-        },
-
-        // Carregar Imagem da Capa e converter para Base64
-        loadCover(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                this.jsonState.obra.capa = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        },
-
-        novaHistoria() {
-            if(confirm("ATENÇÃO: Você tem certeza? Isso apagará a história atual se não estiver salva.")) {
-                this.jsonState = getBaseJson();
-                this.aiResponseText = '';
-                this.chapterToRead = null;
-                this.notify('✨ Nova história iniciada em branco!', 'info');
-                this.activeTab = 'config';
-            }
-        },
-
-        readChapter(cap) {
-            this.chapterToRead = cap;
-            setTimeout(() => {
-                const modalEl = document.getElementById('leituraModal');
-                if(modalEl) {
-                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-                    modal.show();
-                }
-            }, 50);
-        },
-
-        copyJson() {
-            let payload = JSON.parse(JSON.stringify(this.jsonState));
-            // Impede vazamento de dados gigantes para os tokens da IA
-            delete payload.capitulos_arquivados;
-            if(payload.obra.capa) delete payload.obra.capa; 
-            
-            navigator.clipboard.writeText(JSON.stringify(payload, null, 2))
-                .then(() => this.notify('✅ JSON Base copiado! Pronto para colar na IA.', 'success'))
-                .catch(err => this.notify('❌ Erro ao copiar: ' + err, 'danger'));
-        },
-
-        processResponse() {
-            if (!this.aiResponseText.trim()) {
-                this.notify('Cole a resposta da IA antes de processar.', 'warning');
-                return;
-            }
-
-            try {
-                const res = JSON.parse(this.aiResponseText);
-
-                if (res.acao_executada === 'NOVO_CAPITULO_GERADO' || res.acao_executada === 'REVISAO_E_CORRECAO_GERADA') {
-                    if (res.obra_info && res.obra_info.titulo) {
-                        this.jsonState.obra.titulo = res.obra_info.titulo;
-                    }
-                    if (res.capitulo) {
-                        this.jsonState.canonico.capitulos.push(res.capitulo);
-                        
-                        // Atualiza o arquivo (se for uma revisão substitui o cap errado, se for novo, adiciona)
-                        let existingIndex = this.jsonState.capitulos_arquivados.findIndex(c => c.numero === res.capitulo.numero);
-                        if (existingIndex !== -1) {
-                            this.jsonState.capitulos_arquivados[existingIndex] = res.capitulo;
-                        } else {
-                            this.jsonState.capitulos_arquivados.push(res.capitulo);
-                        }
-                        
-                        this.jsonState.controle.proximo_capitulo_numero++;
-                    }
-                    this.jsonState.canonico.ganchos_pendentes = res.ganchos_pendentes || [];
-                    this.notify('✅ Capítulo ' + (res.capitulo?.numero || '') + ' integrado com sucesso!', 'success');
-
-                } else if (res.acao_executada === 'RESUMO_E_BIBLIA_ATUALIZADOS') {
-                    const update = res.atualizacao_canonico;
-                    if(update) {
-                        if(update.nova_biblia_da_obra) this.jsonState.canonico.biblia_da_obra = update.nova_biblia_da_obra;
-                        if(update.novo_resumo_acumulado) this.jsonState.canonico.resumo_acumulado = update.novo_resumo_acumulado;
-                        this.jsonState.canonico.capitulos = update.novos_capitulos || [];
-                    }
-                    this.jsonState.canonico.ganchos_pendentes = res.ganchos_pendentes || [];
-                    this.notify('🔁 Limite atingido! Resumo e Bíblia consolidados.', 'success');
-                } else {
-                    this.notify('Ação desconhecida ou JSON fora do padrão.', 'warning');
-                    return;
-                }
-
-                this.aiResponseText = ''; 
-                if(window.innerWidth < 768) this.activeTab = 'canon'; // Mostra os resultados na aba Cânone
-
-            } catch (error) {
-                this.notify('❌ Erro de formato no JSON colado: ' + error.message, 'danger');
-            }
-        },
-
-        async saveToMemory() {
-            try {
-                let titulo = this.jsonState.obra.titulo;
-                if (!titulo || titulo.trim() === '') {
-                    titulo = prompt("Esta obra não tem título. Dê um nome para este save:", "Minha Obra");
-                    if (!titulo) return; // Usuário cancelou
-                    this.jsonState.obra.titulo = titulo.trim(); // Atualiza o título na obra
-                }
-                
-                // Garantir que a obra possua o ID
-                if (!this.jsonState.id) {
-                    this.jsonState.id = generateId();
-                }
-                
-                // A chave no banco será ÚNICA e atrelada ao ID invisível, impossível duplicar
-                const saveKey = 'ln_save_' + this.jsonState.id;
-                const dataStr = JSON.stringify(this.jsonState);
-                
-                // Salva o JSON e os metadados
-                const payload = {
-                    title: titulo.trim(),
-                    timestamp: Date.now(),
-                    data: dataStr
-                };
-                
-                // Verifica se a obra já existe na memória para mostrar a mensagem certa
-                const saveExistente = await idbKeyval.get(saveKey);
-                
-                // Salva/Sobrescreve no banco
-                await idbKeyval.set(saveKey, payload);
-                
-                if (saveExistente) {
-                    this.notify(`💾 Progresso de "${titulo.trim()}" ATUALIZADO (sobrescrito) com sucesso!`, 'success');
-                } else {
-                    this.notify(`💾 Nova obra "${titulo.trim()}" salva no banco de dados!`, 'success');
-                }
-            } catch (err) {
-                this.notify('❌ Erro ao salvar no banco de dados local.', 'danger');
-            }
-        },
-
-        async openLoadMemoryModal() {
-            try {
-                const entries = await idbKeyval.entries();
-                this.savedWorks = [];
-                
-                for (const [key, value] of entries) {
-                    if (key.startsWith('ln_save_')) {
-                        // Novo formato com suporte a múltiplas obras
-                        this.savedWorks.push({ key, title: value.title, timestamp: value.timestamp, dataStr: value.data });
-                    } else if (key === 'light_novel_studio_save') {
-                        // Formato de save antigo (garante que vc não vai perder o que salvou antes!)
-                        try {
-                            let parsed = JSON.parse(value);
-                            let oldTitle = parsed.obra?.titulo || 'Save Antigo (Único)';
-                            this.savedWorks.push({ key, title: oldTitle, timestamp: Date.now(), dataStr: value });
-                        } catch(e) {}
-                    }
-                }
-                
-                // Ordena do mais recente pro mais antigo
-                this.savedWorks.sort((a, b) => b.timestamp - a.timestamp);
-                
-                const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('loadMemoryModal'));
-                modal.show();
-            } catch(e) {
-                this.notify('❌ Erro ao ler a memória local.', 'danger');
-            }
-        },
-
-        loadSpecificSave(work) {
-            try {
-                const loadedState = JSON.parse(work.dataStr);
-                if (loadedState.obra && loadedState.canonico) {
-                    if (!loadedState.capitulos_arquivados) {
-                        loadedState.capitulos_arquivados = [...(loadedState.canonico.capitulos || [])];
-                    }
-                    if (!loadedState.id) loadedState.id = generateId(); // Garante o ID para saves antigos
-
-                    this.jsonState = loadedState;
-                    this.notify(`📂 "${work.title}" carregada com sucesso!`, 'success');
-                    bootstrap.Modal.getInstance(document.getElementById('loadMemoryModal')).hide();
-                } else {
-                    this.notify('❌ O save parece estar corrompido.', 'danger');
-                }
-            } catch(e) {
-                this.notify('❌ Erro ao restaurar os dados.', 'danger');
-            }
-        },
-
-        async deleteSave(work) {
-            if(confirm(`Tem certeza que deseja apagar DEFINITIVAMENTE o save "${work.title}"?`)) {
-                await idbKeyval.del(work.key);
-                // Remove da lista exibida na tela instantaneamente
-                this.savedWorks = this.savedWorks.filter(w => w.key !== work.key);
-                this.notify('🗑️ Save apagado com sucesso.', 'info');
-            }
-        },
-
-        saveMd() {
-            // Usa os comentários escondidos estritamente para o motor interno (ID e métricas)
-            let md = `<!-- METADATA:{"id":"${this.jsonState.id}","proximo_capitulo_numero":${this.jsonState.controle.proximo_capitulo_numero},"limite_capitulos_para_resumo":${this.jsonState.controle.limite_capitulos_para_resumo}} -->\n\n`;
-            
-            md += `<!-- START_TITULO -->\n# ${this.jsonState.obra.titulo || 'Obra Sem Título'}\n<!-- END_TITULO -->\n\n`;
-            
-            if (this.jsonState.obra.capa) {
-                md += `## Capa\n<!-- START_CAPA -->\n![Capa](${this.jsonState.obra.capa})\n<!-- END_CAPA -->\n\n`;
-            }
-
-            let cleanGeneros = this.jsonState.obra.generos.map(s => s.trim()).filter(s => s !== '');
-            md += `## Gêneros\n<!-- START_GENEROS -->\n`;
-            if (cleanGeneros.length) {
-                cleanGeneros.forEach(g => md += `- ${g}\n`);
-            } else { md += `Nenhum definido.\n`; }
-            md += `<!-- END_GENEROS -->\n\n`;
-            
-            let cleanElementos = this.jsonState.obra.elementos_obrigatorios.map(s => s.trim()).filter(s => s !== '');
-            md += `## Elementos Obrigatórios\n<!-- START_ELEMENTOS -->\n`;
-            if (cleanElementos.length) {
-                cleanElementos.forEach(e => md += `- ${e}\n`);
-            } else { md += `Nenhum definido.\n`; }
-            md += `<!-- END_ELEMENTOS -->\n\n`;
-            
-            md += `## Capítulos\n<!-- START_CAPITULOS -->\n`;
-            if (this.jsonState.capitulos_arquivados && this.jsonState.capitulos_arquivados.length > 0) {
-                this.jsonState.capitulos_arquivados.forEach(cap => {
-                    let isAtivo = this.jsonState.canonico.capitulos.some(c => c.numero === cap.numero);
-                    let status = isAtivo ? 'ativo' : 'arquivado';
-                    
-                    md += `<!-- START_CAP_${cap.numero} -->\n`;
-                    md += `### Capítulo ${cap.numero}: ${cap.titulo} <!-- status:${status} -->\n\n`;
-                    md += `${cap.conteudo_markdown}\n\n`;
-                    md += `<!-- END_CAP_${cap.numero} -->\n\n`;
-                });
-            } else { md += `Nenhum capítulo arquivado ainda.\n\n`; }
-            md += `<!-- END_CAPITULOS -->\n\n`;
-
-            md += `## Resumo Acumulado\n<!-- START_RESUMO -->\n${this.jsonState.canonico.resumo_acumulado || 'Nenhum resumo ainda.'}\n<!-- END_RESUMO -->\n\n`;
-
-            md += `## Bíblia da Obra\n`;
-            md += `### Regras do Mundo\n<!-- START_REGRAS -->\n${this.jsonState.canonico.biblia_da_obra.regras_do_mundo || 'Nenhuma regra definida.'}\n<!-- END_REGRAS -->\n\n`;
-            
-            md += `### Personagens\n<!-- START_PERSONAGENS -->\n`;
-            if (this.jsonState.canonico.biblia_da_obra.personagens.length > 0) {
-                this.jsonState.canonico.biblia_da_obra.personagens.forEach(p => {
-                    let pStr = Object.entries(p).map(([k,v]) => `**${k}**: ${v}`).join(' | ');
-                    md += `- ${pStr}\n`;
-                });
-            } else {
-                md += `Nenhum personagem consolidado.\n`;
-            }
-            md += `<!-- END_PERSONAGENS -->\n\n`;
-            
-            md += `### Fatos Estabelecidos\n<!-- START_FATOS -->\n`;
-            if (this.jsonState.canonico.biblia_da_obra.fatos_estabelecidos.length > 0) {
-                this.jsonState.canonico.biblia_da_obra.fatos_estabelecidos.forEach(f => md += `- ${f}\n`);
-            } else { md += `Nenhum fato consolidado.\n`; }
-            md += `<!-- END_FATOS -->\n\n`;
-
-            md += `## Ganchos Pendentes\n<!-- START_GANCHOS -->\n`;
-            if (this.jsonState.canonico.ganchos_pendentes.length > 0) {
-                this.jsonState.canonico.ganchos_pendentes.forEach(g => md += `- ${g}\n`);
-            } else { md += `Nenhum gancho ativo.\n`; }
-            md += `<!-- END_GANCHOS -->\n`;
-
-            const blob = new Blob([md], { type: 'text/markdown' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            let nomeObra = this.jsonState.obra.titulo ? this.jsonState.obra.titulo.replace(/[^a-z0-9]/gi, '_').toLowerCase() : 'nova_obra';
-            a.download = `LN_${nomeObra}.md`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            this.notify('📖 Livro Markdown exportado em modo Semântico Limpo!', 'success');
-        },
-
-        loadFromFileMdClick() {
-            document.getElementById('fileInputMd').click();
-        },
-
-        loadMd(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const text = e.target.result;
-                
-                try {
-                    let base = getBaseJson();
-                    
-                    // Extrair Metadados Técnicos Escondidos (ID, Numeração)
-                    let metaMatch = text.match(/<!-- METADATA:(.*?) -->/);
-                    if (metaMatch) {
-                        let meta = JSON.parse(metaMatch[1]);
-                        base.id = meta.id || generateId();
-                        base.controle.proximo_capitulo_numero = meta.proximo_capitulo_numero || 1;
-                        base.controle.limite_capitulos_para_resumo = meta.limite_capitulos_para_resumo || 5;
-                    } else {
-                        base.id = generateId(); // Fallback
-                    }
-
-                    // Funções auxiliares para extrair blocos comentados com segurança
-                    const extract = (content, start, end) => content.split(start)[1]?.split(end)[0]?.trim() || '';
-                    const extractList = (content, start, end) => {
-                        let block = extract(content, start, end);
-                        if (!block || block.includes('Nenhum')) return [];
-                        return block.split('\n').filter(l => l.trim().startsWith('-')).map(l => l.replace(/^-\s*/, '').trim());
-                    };
-
-                    base.obra.titulo = extract(text, '<!-- START_TITULO -->', '<!-- END_TITULO -->').replace(/^#\s*/, '').trim() || null;
-                    
-                    // Extrai a Imagem em Base64 apenas se existir
-                    let capaBlock = extract(text, '<!-- START_CAPA -->', '<!-- END_CAPA -->');
-                    let capaMatch = capaBlock.match(/!\[.*?\]\((.*?)\)/);
-                    if (capaMatch && capaMatch[1].startsWith('data:image')) {
-                        base.obra.capa = capaMatch[1];
-                    }
-
-                    base.obra.generos = extractList(text, '<!-- START_GENEROS -->', '<!-- END_GENEROS -->');
-                    base.obra.elementos_obrigatorios = extractList(text, '<!-- START_ELEMENTOS -->', '<!-- END_ELEMENTOS -->');
-
-                    let resumo = extract(text, '<!-- START_RESUMO -->', '<!-- END_RESUMO -->');
-                    base.canonico.resumo_acumulado = resumo.includes('Nenhum resumo') ? '' : resumo;
-
-                    let regras = extract(text, '<!-- START_REGRAS -->', '<!-- END_REGRAS -->');
-                    base.canonico.biblia_da_obra.regras_do_mundo = regras.includes('Nenhuma regra') ? '' : regras;
-                    
-                    base.canonico.biblia_da_obra.fatos_estabelecidos = extractList(text, '<!-- START_FATOS -->', '<!-- END_FATOS -->');
-                    base.canonico.ganchos_pendentes = extractList(text, '<!-- START_GANCHOS -->', '<!-- END_GANCHOS -->');
-
-                    // Extrair e montar array de Personagens (reversão do "**Chave**: Valor | ...")
-                    let personagensBlock = extract(text, '<!-- START_PERSONAGENS -->', '<!-- END_PERSONAGENS -->');
-                    let personagens = [];
-                    if (personagensBlock && !personagensBlock.includes('Nenhum personagem')) {
-                        personagensBlock.split('\n').filter(l => l.trim().startsWith('-')).forEach(line => {
-                            let str = line.replace(/^-\s*/, '').trim();
-                            let props = str.split('|').map(p => p.trim());
-                            let obj = {};
-                            props.forEach(p => {
-                                let match = p.match(/^\*\*(.*?)\*\*\s*:\s*(.*)/);
-                                if(match) obj[match[1]] = match[2];
-                            });
-                            if(Object.keys(obj).length > 0) personagens.push(obj);
-                        });
-                    }
-                    base.canonico.biblia_da_obra.personagens = personagens;
-
-                    // Extrair e redistribuir Capítulos (Verifica a flag Ativo vs Arquivado)
-                    let capsContent = extract(text, '<!-- START_CAPITULOS -->', '<!-- END_CAPITULOS -->');
-                    base.capitulos_arquivados = [];
-                    base.canonico.capitulos = [];
-                    
-                    let capBlocks = capsContent.match(/<!-- START_CAP_\d+ -->[\s\S]*?<!-- END_CAP_\d+ -->/g) || [];
-                    capBlocks.forEach(block => {
-                        let titleMatch = block.match(/### Capítulo (\d+):\s*(.*?)\s*<!-- status:(ativo|arquivado) -->/);
-                        if(titleMatch) {
-                            let num = parseInt(titleMatch[1]);
-                            let title = titleMatch[2].trim();
-                            let status = titleMatch[3];
-                            
-                            // Puxa o conteúdo exato desde a quebra de linha após o título até o END_CAP
-                            let bodyMatch = block.match(/<!-- status:.*?-->\n([\s\S]*?)<!-- END_CAP_/);
-                            let conteudo = bodyMatch ? bodyMatch[1].trim() : '';
-                            
-                            let capObj = { numero: num, titulo: title, conteudo_markdown: conteudo };
-                            base.capitulos_arquivados.push(capObj);
-                            if (status === 'ativo') {
-                                base.canonico.capitulos.push(capObj);
-                            }
-                        }
-                    });
-
-                    this.jsonState = base;
-                    this.notify('📖 Livro Markdown interpretado e restaurado com sucesso!', 'success');
-                } catch (err) {
-                    console.error(err);
-                    this.notify('❌ Erro ao extrair dados do Markdown. Arquivo corrompido?', 'danger');
-                }
-                event.target.value = ''; 
-            };
-            reader.readAsText(file);
-        }
-    };
-}
-</script>
 </body>
 </html>

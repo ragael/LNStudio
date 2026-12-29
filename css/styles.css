@@ -1,0 +1,55 @@
+textarea { resize: vertical; }
+.json-preview { 
+    background: #0d0614; 
+    color: #00ffcc; 
+    padding: 15px; 
+    border-radius: 8px;
+    border: 1px solid #ea39b8;
+    max-height: 60vh;
+    overflow-y: auto;
+    font-family: monospace;
+}
+.card { background-color: rgba(20, 10, 30, 0.8); }
+.markdown-reader p { margin-bottom: 1rem; text-align: justify; }
+.markdown-reader h1, .markdown-reader h2, .markdown-reader h3 { color: #ea39b8; margin-top: 1.5rem; }
+
+/* Estilos Mobile First para as Abas */
+@media (max-width: 767.98px) {
+    body { 
+        padding-bottom: 85px; /* Espaço para a barra inferior fixa */
+    }
+    .mobile-tab-content:not(.active-tab) {
+        display: none !important;
+    }
+    /* Ocultar scrollbar na navbar inferior se vazar */
+    .navbar-bottom { overflow-x: auto; }
+}
+
+/* Scrollbar customizada para o tema Vapor e para evitar sobreposição */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #140a1e; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #ea39b8; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #00ffcc; }
+
+.btn-bottom-nav {
+    border: none;
+    background: transparent;
+    padding: 0.5rem;
+    opacity: 0.6;
+    transition: all 0.3s ease;
+}
+.btn-bottom-nav.active {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+[x-cloak] { display: none !important; }
+.app-header { z-index: 1040; }
+.status-alert { z-index: 1060; }
+.cover-picker { background: rgba(0,0,0,0.3); min-height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.cover-image { max-width: 100%; max-height: 250px; object-fit: contain; }
+.ai-response-input { font-family: monospace; min-height: 200px; }
+.canon-scroll { max-height: 250px; overflow-y: auto; }
+.archive-badge { font-size: 0.65rem; }
+.mobile-nav-label { font-size: 0.7rem; font-weight: bold; }
+.chapter-reader { font-size: 1.1rem; line-height: 1.7; }
