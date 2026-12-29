@@ -113,6 +113,46 @@ test('complete page loads real dependencies, processes input and renders sanitiz
         await window.Alpine.nextTick();
         const appElement = window.document.querySelector('#alpine-app');
         const app = window.Alpine.$data(appElement);
+        // Exercise both picker contexts and real Bootstrap modal events.
+        const picker = window.document.getElementById('suggestionsModal');
+        const modalAction = async (button, event) => {
+            const done = new Promise(resolve => picker.addEventListener(event, resolve, { once: true }));
+            button.click();
+            await done;
+            await window.Alpine.nextTick();
+        };
+        const genresButton = window.document.querySelector('[aria-label="Escolher gêneros"]');
+        const elementsButton = window.document.querySelector('[aria-label="Escolher elementos obrigatórios"]');
+        app.jsonState.obra.generos = ['Meu gênero personalizado'];
+        await modalAction(genresButton, 'shown.bs.modal');
+        assert.equal(picker.querySelectorAll('input[type="checkbox"]').length, 30);
+        window.document.getElementById('randomizeSuggestions').click();
+        await window.Alpine.nextTick();
+        assert.equal(picker.querySelectorAll('input:checked').length, 3);
+        assert.equal(app.jsonState.obra.generos.length, 1);
+        await modalAction(picker.querySelector('[data-bs-dismiss="modal"]'), 'hidden.bs.modal');
+        assert.equal(app.jsonState.obra.generos.length, 1);
+
+        await modalAction(elementsButton, 'shown.bs.modal');
+        assert.equal(picker.querySelectorAll('input[type="checkbox"]').length, 60);
+        window.document.getElementById('randomizeSuggestions').click();
+        await window.Alpine.nextTick();
+        assert.equal(picker.querySelectorAll('input:checked').length, 6);
+        await modalAction(window.document.getElementById('applySuggestions'), 'hidden.bs.modal');
+        assert.equal(app.jsonState.obra.elementos_obrigatorios.length, 6);
+
+        await modalAction(genresButton, 'shown.bs.modal');
+        assert.equal(picker.querySelectorAll('input:checked').length, 0);
+        const checkbox = picker.querySelector('input[type="checkbox"]');
+        checkbox.click();
+        await window.Alpine.nextTick();
+        assert.equal(app.selectedSuggestions.length, 1);
+        window.document.getElementById('randomizeSuggestions').click();
+        await window.Alpine.nextTick();
+        await modalAction(window.document.getElementById('applySuggestions'), 'hidden.bs.modal');
+        assert.equal(app.jsonState.obra.generos.length, 4);
+        assert.ok(app.jsonState.obra.generos.includes('Meu gênero personalizado'));
+        assert.equal(window.document.getElementById('genresInput').value.split('\n').length, 4);
         const title = window.document.querySelector('[x-model="jsonState.obra.titulo"]');
         title.value = 'Teste da interface'; title.dispatchEvent(new window.Event('input', { bubbles: true }));
         assert.equal(app.jsonState.obra.titulo, 'Teste da interface');

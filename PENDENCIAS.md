@@ -30,3 +30,11 @@ Validação do nível 2 concluída em 28/12/2026: instalação reproduzida com `
 - [ ] **Importação de Markdown comum:** permitir importar arquivos sem depender dos marcadores internos do LNStudio.
 
 Os itens do nível 3 são propostas de expansão; sua ausência não representa um erro nas rotinas atuais.
+
+## Novas funcionalidades solicitadas
+
+- [x] **Seletor de gêneros:** ícone ao lado do campo, catálogo de 30 opções com seleção múltipla e sorteio de três gêneros sem repetição.
+- [x] **Seletor de elementos obrigatórios:** ícone ao lado do campo, catálogo de 60 opções com seleção múltipla e sorteio de seis elementos sem repetição.
+- [x] **Aplicação e cancelamento:** seleção inicial baseada no campo atual; sorteio ajustável antes de aplicar; cancelamento preserva o estado; entradas personalizadas são mantidas ao aplicar.
+
+Validação em 28/12/2026: 41 testes aprovados, incluindo abertura e fechamento do modal Bootstrap, listas e checkboxes com Alpine, sorteio e aplicação dos valores nos campos em DOM simulado com as bibliotecas reais.

@@ -36,6 +36,16 @@ No modo completo, quando o limite de capítulos ativos é atingido, as instruç�
 
 Os capítulos completos continuam no arquivo da obra. Somente o ciclo ativo é enviado junto ao resumo e à bíblia, reduzindo o volume de contexto. A capa e o identificador interno também ficam fora do JSON enviado à IA.
 
+### Sugestões de gêneros e elementos
+
+O ícone de lista ao lado de **Gêneros** abre uma seleção com 30 opções. Ao lado de **Elementos Obrigatórios**, o mesmo ícone abre 60 sugestões de recursos narrativos. Os campos continuam aceitando texto livre, com uma entrada por linha.
+
+- Marque quantas opções desejar; os botões sorteiam três gêneros ou seis elementos, sem repetição.
+- Cada sorteio troca somente as opções marcadas no modal. Você pode marcar ou desmarcar itens depois do sorteio.
+- **Aplicar seleção** atualiza as opções do catálogo no campo e mantém as entradas personalizadas. Opções do catálogo desmarcadas são removidas.
+- **Cancelar**, fechar pelo X ou sair do modal descarta as mudanças. Ao reabrir, a seleção reflete novamente o campo atual.
+- Os rascunhos do modal não são salvos nem enviados à IA. As opções aplicadas seguem o fluxo normal de salvamento, exportação e cópia do JSON.
+
 ## Organização do código
 
 | Arquivo | Responsabilidade |
@@ -45,6 +55,7 @@ Os capítulos completos continuam no arquivo da obra. Somente o ciclo ativo é e
 | `js/app.js` | Estado inicial, instruções da IA, validação, processamento, leitura, armazenamento e importação/exportação |
 | `tests/level1.test.cjs` | Regressões dos fluxos de capítulos, JSON, Markdown e sanitização |
 | `tests/level2.test.cjs` | Organização dos arquivos, versões, mensagens de erro e integração da página |
+| `tests/suggestions.test.cjs` | Catálogos, sorteio sem repetição e aplicação das seleções com preservação do texto livre |
 | `package.json` | Versões exatas das dependências e comando de testes |
 | `package-lock.json` | Resolução reproduzível das dependências de desenvolvimento e testes |
 | `PENDENCIAS.md` | Acompanhamento dos erros, melhorias e propostas de novas rotinas |

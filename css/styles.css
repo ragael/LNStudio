@@ -53,3 +53,16 @@ textarea { resize: vertical; }
 .archive-badge { font-size: 0.65rem; }
 .mobile-nav-label { font-size: 0.7rem; font-weight: bold; }
 .chapter-reader { font-size: 1.1rem; line-height: 1.7; }
+.suggestion-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    line-height: 1;
+}
+.suggestion-option { cursor: pointer; }
+.suggestion-option:hover, .suggestion-option:focus-within { outline: 2px solid var(--bs-info); outline-offset: 1px; }

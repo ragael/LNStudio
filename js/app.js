@@ -190,6 +190,87 @@ function validateUpdate(update, combined) {
     }
 }
 
+const STORY_SUGGESTIONS = {
+    generos: {
+        title: 'Escolher gêneros',
+        randomCount: 3,
+        options: [
+            'Fantasia', 'Alta fantasia', 'Fantasia sombria', 'Fantasia urbana',
+            'Isekai', 'Isekai reverso', 'Ação', 'Aventura', 'Romance',
+            'Comédia romântica', 'Comédia', 'Drama', 'Slice of Life', 'Vida escolar',
+            'Mistério', 'Suspense', 'Terror', 'Sobrenatural', 'Ficção científica',
+            'Cyberpunk', 'Steampunk', 'Mecha', 'Pós-apocalíptico', 'Distopia',
+            'LitRPG', 'Artes marciais', 'Cultivo', 'Esportes', 'Histórico', 'Harém'
+        ]
+    },
+    elementos_obrigatorios: {
+        title: 'Escolher elementos obrigatórios',
+        randomCount: 6,
+        options: [
+            'Protagonista transportado para outro mundo',
+            'Reencarnação com memórias da vida anterior',
+            'Retorno ao passado com conhecimento do futuro',
+            'Sistema de níveis e habilidades',
+            'Habilidade considerada inútil que se revela poderosa',
+            'Protagonista subestimado pelos demais',
+            'Protagonista que esconde sua verdadeira força',
+            'Poder extraordinário com um alto custo',
+            'Evolução gradual de um protagonista inicialmente fraco',
+            'Vilão ou vilã em busca de redenção',
+            'Academia de magia',
+            'Guilda de aventureiros',
+            'Exploração de masmorras',
+            'Torre com desafios em cada andar',
+            'Torneio de combate',
+            'Missões com recompensas e classificações',
+            'Magia elemental',
+            'Magia proibida',
+            'Contrato com uma entidade sobrenatural',
+            'Artefato amaldiçoado',
+            'Arma lendária que escolhe seu portador',
+            'Familiar mágico ou companheiro animal',
+            'Dragões com papel importante na história',
+            'Rei demônio com motivações inesperadas',
+            'Profecia ambígua',
+            'Herói invocado contra sua vontade',
+            'Grupo de companheiros com habilidades complementares',
+            'Rivalidade que se transforma em amizade',
+            'Mentor com um passado misterioso',
+            'Amizade de infância colocada à prova',
+            'Família encontrada entre os companheiros',
+            'Traição dentro do grupo de aliados',
+            'Identidade secreta',
+            'Protagonista confundido com uma figura lendária',
+            'Romance de desenvolvimento lento',
+            'Relacionamento de fachada que desperta sentimentos reais',
+            'Noivado arranjado por interesses políticos',
+            'Romance entre pessoas de facções rivais',
+            'Triângulo amoroso',
+            'Clube escolar com integrantes excêntricos',
+            'Festival escolar ou cultural',
+            'Vida cotidiana em uma cidade fantástica',
+            'Administração de uma loja ou taverna',
+            'Culinária como habilidade importante',
+            'Criação de itens por alquimia ou artesanato',
+            'Construção e administração de um reino',
+            'Intrigas entre famílias nobres',
+            'Conflito entre reinos ou impérios',
+            'Discriminação entre raças ou classes sociais',
+            'Conspiração envolvendo uma organização secreta',
+            'Mistério sobre a origem dos poderes',
+            'Memórias perdidas que retornam aos poucos',
+            'Ciclo temporal com consequências acumuladas',
+            'Viagem entre mundos paralelos',
+            'Realidade virtual com consequências no mundo real',
+            'Sobrevivência após uma catástrofe',
+            'Tecnologia antiga confundida com magia',
+            'Inteligência artificial com vontade própria',
+            'Escolha moral sem solução perfeita',
+            'Sacrifício necessário para proteger alguém'
+        ]
+    }
+};
+
 function lightNovelApp() {
     return {
         jsonState: getBaseJson(),
@@ -199,6 +280,38 @@ function lightNovelApp() {
         chapterToRead: null,
         activeTab: 'config', // Controle das abas Mobile: 'config', 'ai', 'canon'
         savedWorks: [], // Armazena a lista de saves do IndexedDB
+        suggestionType: 'generos',
+        selectedSuggestions: [],
+
+        get suggestionCatalog() { return STORY_SUGGESTIONS[this.suggestionType]; },
+
+        openSuggestions(type) {
+            if (!Object.hasOwn(STORY_SUGGESTIONS, type)) return;
+            this.suggestionType = type;
+            const current = new Set(this.jsonState.obra[type].map(value => value.trim().toLocaleLowerCase('pt-BR')));
+            this.selectedSuggestions = this.suggestionCatalog.options.filter(value => current.has(value.toLocaleLowerCase('pt-BR')));
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('suggestionsModal')).show();
+        },
+
+        randomizeSuggestions() {
+            const options = [...this.suggestionCatalog.options];
+            // Fisher–Yates: sorteio sem reposição, sem alterar o catálogo.
+            for (let i = options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [options[i], options[j]] = [options[j], options[i]];
+            }
+            this.selectedSuggestions = options.slice(0, this.suggestionCatalog.randomCount);
+        },
+
+        applySuggestions() {
+            const catalog = new Set(this.suggestionCatalog.options.map(value => value.toLocaleLowerCase('pt-BR')));
+            const custom = this.jsonState.obra[this.suggestionType]
+                .map(value => value.trim()).filter(value => value && !catalog.has(value.toLocaleLowerCase('pt-BR')));
+            // As sugestões substituem apenas as opções conhecidas; o texto livre é preservado.
+            const chosen = this.suggestionCatalog.options.filter(value => this.selectedSuggestions.includes(value));
+            this.jsonState.obra[this.suggestionType] = [...custom, ...chosen];
+            bootstrap.Modal.getInstance(document.getElementById('suggestionsModal')).hide();
+        },
 
         getAiPayload() {
             // Cria uma cópia limpa e esconde o arquivo gigante da IA

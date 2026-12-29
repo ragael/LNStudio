@@ -122,13 +122,19 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-info">Gêneros</label>
-                        <textarea class="form-control" rows="3" x-model="generosText" placeholder="Fantasia&#10;Ação&#10;Slice of Life"></textarea>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <label for="genresInput" class="form-label fw-bold text-info mb-0">Gêneros</label>
+                            <button type="button" class="btn btn-outline-info btn-sm suggestion-trigger" @click="openSuggestions('generos')" aria-label="Escolher gêneros" aria-haspopup="dialog" aria-controls="suggestionsModal" title="Escolher entre 30 gêneros"><span aria-hidden="true">☷</span></button>
+                        </div>
+                        <textarea id="genresInput" class="form-control" rows="3" x-model="generosText" placeholder="Fantasia&#10;Ação&#10;Slice of Life"></textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-info">Elementos Obrigatórios</label>
-                        <textarea class="form-control" rows="4" x-model="elementosText" placeholder="Ex: Protagonista possui um anel amaldiçoado...&#10;Ex: Magia corporativa..."></textarea>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <label for="elementsInput" class="form-label fw-bold text-info mb-0">Elementos Obrigatórios</label>
+                            <button type="button" class="btn btn-outline-info btn-sm suggestion-trigger" @click="openSuggestions('elementos_obrigatorios')" aria-label="Escolher elementos obrigatórios" aria-haspopup="dialog" aria-controls="suggestionsModal" title="Escolher entre 60 elementos"><span aria-hidden="true">☷</span></button>
+                        </div>
+                        <textarea id="elementsInput" class="form-control" rows="4" x-model="elementosText" placeholder="Ex: Protagonista possui um anel amaldiçoado...&#10;Ex: Magia corporativa..."></textarea>
                     </div>
 
                     <div class="row">
@@ -235,6 +241,39 @@
             </button>
         </div>
     </nav>
+
+    <!-- Seletor reutilizado para gêneros e elementos obrigatórios. -->
+    <div class="modal fade" id="suggestionsModal" tabindex="-1" aria-labelledby="suggestionsModalLabel" aria-describedby="suggestionsHelp" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content bg-dark border-info">
+                <div class="modal-header border-info">
+                    <h5 class="modal-title text-info" id="suggestionsModalLabel" x-text="suggestionCatalog.title"></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cancelar seleção"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="suggestionsHelp" class="small text-muted">Marque quantas opções quiser. O sorteio troca a seleção deste modal. Seus textos personalizados serão mantidos ao aplicar.</p>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <button type="button" id="randomizeSuggestions" class="btn btn-outline-warning" @click="randomizeSuggestions()" x-text="'🎲 Sortear ' + suggestionCatalog.randomCount + (suggestionType === 'generos' ? ' gêneros' : ' elementos')"></button>
+                        <span class="small text-info" role="status" aria-live="polite"><span x-text="selectedSuggestions.length"></span> de <span x-text="suggestionCatalog.options.length"></span> opções selecionadas</span>
+                    </div>
+                    <div class="row g-2">
+                        <template x-for="(option, index) in suggestionCatalog.options" :key="suggestionType + '-' + index">
+                            <div class="col-12 col-sm-6">
+                                <label class="suggestion-option d-flex align-items-start gap-2 border rounded p-3 h-100" :class="selectedSuggestions.includes(option) ? 'border-info bg-primary bg-opacity-10' : 'border-secondary'">
+                                    <input type="checkbox" class="form-check-input flex-shrink-0" :value="option" x-model="selectedSuggestions">
+                                    <span class="small" x-text="option"></span>
+                                </label>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="modal-footer border-info">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="applySuggestions" class="btn btn-info" @click="applySuggestions()">Aplicar seleção</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Modal para Visualizar o JSON Completo -->
     <div class="modal fade" id="jsonModal" tabindex="-1" aria-labelledby="jsonModalLabel" aria-hidden="true">
