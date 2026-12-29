@@ -131,6 +131,11 @@ function readMode(mode = 'completo') {
 
 function configureCompact(payload) {
     const instructions = payload._instrucoes_de_execucao;
+    instructions.regras_de_ouro_narrativas = instructions.regras_de_ouro_narrativas.map(rule =>
+        rule.startsWith('TAMANHO DO CAPÍTULO:')
+            ? 'TAMANHO DO CAPÍTULO: O texto do capítulo DEVE ser extenso e detalhado.'
+            : rule
+    );
     const schema = instructions.esquema_de_resposta_esperado;
     const result = schema.estrutura_se_gerou_capitulo;
     const active = payload.canonico.capitulos;

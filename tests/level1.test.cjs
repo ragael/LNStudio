@@ -173,6 +173,18 @@ test('real sanitizer removes script, handlers, unsafe URLs and Alpine directives
     dom.window.close();
 });
 
+test('only compact mode removes the word count from the chapter length rule', () => {
+    const { app } = setup();
+    const rule = () => app.getAiPayload()._instrucoes_de_execucao.regras_de_ouro_narrativas
+        .find(text => text.startsWith('TAMANHO DO CAPÍTULO:'));
+    const original = rule();
+    assert.match(original, /entre 3000 e 5000 palavras/);
+    app.jsonState.controle.modo = 'compacto';
+    assert.equal(rule(), 'TAMANHO DO CAPÍTULO: O texto do capítulo DEVE ser extenso e detalhado.');
+    app.jsonState.controle.modo = 'completo';
+    assert.equal(rule(), original);
+});
+
 test('compact mode consolidates pending chapters once and preserves full archive across mode changes', () => {
     const { app } = setup();
     assert.equal(app.jsonState.controle.modo, 'completo');
