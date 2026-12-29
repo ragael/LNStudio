@@ -172,3 +172,63 @@ test('real sanitizer removes script, handlers, unsafe URLs and Alpine directives
     assert.doesNotMatch(rendered, /<script|onerror|x-init|javascript:|@click|x-data|<svg/i);
     dom.window.close();
 });
+
+test('compact mode consolidates pending chapters once and preserves full archive across mode changes', () => {
+    const { app } = setup();
+    assert.equal(app.jsonState.controle.modo, 'completo');
+    app.jsonState.controle.modo = 'compacto';
+    const schema = () => app.getAiPayload()._instrucoes_de_execucao.esquema_de_resposta_esperado;
+    assert.equal(schema().estrutura_se_gerou_capitulo.atualizacao_canonico, undefined);
+    send(app, chapter());
+    app.jsonState.controle.modo = 'completo';
+    send(app, chapter(2));
+    app.jsonState.controle.modo = 'compacto';
+    assert.equal(schema().estrutura_se_consolidou_resumo, undefined);
+    const update = schema().estrutura_se_gerou_capitulo.atualizacao_canonico;
+    assert.equal(update.ate_capitulo, 2);
+    update.novo_resumo_acumulado = 'Resumo até o segundo';
+    const response = { ...chapter(3, 'REVISAO_E_CORRECAO_GERADA'), atualizacao_canonico: update,
+        relatorio_revisao: { capitulo_anterior_aprovado: false, observacoes: 'Correção' } };
+    const before = plain(app.jsonState);
+    for (const invalid of [chapter(3), { ...response, relatorio_revisao: undefined },
+        ...[{ ate_capitulo: 1 }, { novo_resumo_acumulado: ' ' }, { nova_biblia_da_obra: null }]
+            .map(change => ({ ...response, atualizacao_canonico: { ...update, ...change } }))]) {
+        send(app, invalid);
+        assert.deepEqual(plain(app.jsonState), before);
+    }
+    send(app, response);
+    assert.equal(app.getAiPayload().canonico.resumo_acumulado, update.novo_resumo_acumulado);
+    assert.deepEqual(plain(app.getAiPayload().canonico.capitulos), [response.capitulo]);
+    update.ate_capitulo = 3;
+    app.jsonState.controle.modo = 'completo';
+    send(app, { ...response, capitulo: chapter(4).capitulo });
+    assert.ok(schema().estrutura_se_consolidou_resumo);
+    assert.equal(app.getAiPayload().controle.limite_capitulos_para_resumo, 5);
+    send(app, chapter(5));
+    assert.deepEqual(plain(app.jsonState.canonico.capitulos).map(c => c.numero), [4, 5]);
+    assert.equal(app.jsonState.capitulos_arquivados.length, 5);
+});
+
+test('mode survives Markdown and memory, with complete mode for older saves', async () => {
+    const { app, context, export: exportMd } = setup();
+    send(app, chapter());
+    app.jsonState.controle.modo = 'compacto';
+    const md = await exportMd();
+    const target = setup();
+    target.load(md);
+    assert.equal(target.app.jsonState.controle.modo, 'compacto');
+    target.load(md.replace('"modo":"compacto",', ''));
+    assert.equal(target.app.jsonState.controle.modo, 'completo');
+    let dataStr;
+    context.idbKeyval = { get() {}, set(key, value) { dataStr = value.data; } };
+    context.document.getElementById = () => ({});
+    context.bootstrap = { Modal: { getInstance: () => ({ hide() {} }) } };
+    await app.saveToMemory();
+    app.jsonState.controle.modo = 'completo';
+    app.loadSpecificSave({ dataStr });
+    assert.equal(app.jsonState.controle.modo, 'compacto');
+    const legacy = JSON.parse(dataStr);
+    delete legacy.controle.modo;
+    app.loadSpecificSave({ dataStr: JSON.stringify(legacy) });
+    assert.equal(app.jsonState.controle.modo, 'completo');
+});

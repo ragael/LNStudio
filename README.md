@@ -26,7 +26,13 @@ Para publicar em uma hospedagem estática, envie `index.html` e as pastas `css/`
 4. Cole a resposta completa em **Processar IA** e clique em **Processar Resposta**. A resposta deve conter somente JSON, sem cercas de código Markdown.
 5. Leia os capítulos pelo estado canônico. Salve o progresso na memória local ou exporte o livro `.md` pelo menu **Salvar**.
 
-Quando o limite de capítulos ativos é atingido, as instruções enviadas pedem uma consolidação: a IA atualiza o resumo acumulado e a bíblia da obra em vez de gerar outro capítulo. A decisão é executada pela IA; o aplicativo valida e aplica a ação retornada.
+O **modo completo** é o padrão para obras novas e antigas sem preferência salva. A seleção em **Modo de geração** fica em `controle.modo` na memória e em `modo` nos metadados do Markdown ao salvar a obra.
+
+No **modo compacto**, a primeira geração sem capítulos ativos cria apenas o novo capítulo. Nas seguintes, a IA revisa o último capítulo e gera o próximo na mesma resposta. Além dos campos de geração, são obrigatórios `relatorio_revisao` e `atualizacao_canonico` com `ate_capitulo` (número do último ativo), `novo_resumo_acumulado` e `nova_biblia_da_obra`. O resumo e a bíblia cobrem todos os ativos anteriores, inclusive na primeira troca de modo. Apenas o capítulo novo permanece ativo.
+
+Ao voltar ao completo, o ciclo continua com os ativos atuais e o limite anterior. Uma resposta combinada ainda pode ser processada após essa troca. Se já copiou uma solicitação completa e mudou para compacto, copie o JSON novamente antes de gerar para incluir a consolidação.
+
+No modo completo, quando o limite de capítulos ativos é atingido, as instruções enviadas pedem uma consolidação: a IA atualiza o resumo acumulado e a bíblia da obra em vez de gerar outro capítulo. A decisão é executada pela IA; o aplicativo valida e aplica a ação retornada.
 
 Os capítulos completos continuam no arquivo da obra. Somente o ciclo ativo é enviado junto ao resumo e à bíblia, reduzindo o volume de contexto. A capa e o identificador interno também ficam fora do JSON enviado à IA.
 
@@ -52,7 +58,7 @@ Os scripts usam `defer` e executam na ordem do HTML. A fábrica `lightNovelApp()
 | `id` | Identificador interno da obra, usado na chave de salvamento |
 | `_instrucoes_de_execucao` | Regras narrativas, algoritmo de decisão e formatos de resposta para a IA |
 | `obra` | `titulo`, `capa` em Data URL, `generos` e `elementos_obrigatorios` |
-| `controle` | `proximo_capitulo_numero` e `limite_capitulos_para_resumo` |
+| `controle` | `modo`, `proximo_capitulo_numero` e `limite_capitulos_para_resumo` |
 | `canonico.biblia_da_obra` | `regras_do_mundo`, `personagens` e `fatos_estabelecidos` |
 | `canonico.resumo_acumulado` | Resumo dos capítulos já consolidados |
 | `canonico.ganchos_pendentes` | Lista de mistérios e linhas narrativas ainda abertos |

@@ -66,6 +66,7 @@ function getBaseJson() {
         },
         "controle": {
             "proximo_capitulo_numero": 1,
+            "modo": "completo",
             "limite_capitulos_para_resumo": 5
         },
         "canonico": {
@@ -123,6 +124,37 @@ function validateChapter(chapter, field = 'capitulo') {
     requireValue(typeof chapter.conteudo_markdown === 'string' && chapter.conteudo_markdown.trim() !== '', field + '.conteudo_markdown', 'texto não vazio');
 }
 
+function readMode(mode = 'completo') {
+    requireValue(['completo', 'compacto'].includes(mode), 'controle.modo', 'completo ou compacto');
+    return mode;
+}
+
+function configureCompact(payload) {
+    const instructions = payload._instrucoes_de_execucao;
+    const schema = instructions.esquema_de_resposta_esperado;
+    const result = schema.estrutura_se_gerou_capitulo;
+    const active = payload.canonico.capitulos;
+    delete payload.controle.limite_capitulos_para_resumo;
+    result.capitulo.numero = payload.controle.proximo_capitulo_numero;
+    instructions.algoritmo_de_decisao_pre_geracao = [
+        'Gere sempre o próximo capítulo indicado em controle.proximo_capitulo_numero. Se faltar título da obra, crie-o em obra_info.titulo.',
+        'Use NOVO_CAPITULO_GERADO ou, se houver incoerências, REVISAO_E_CORRECAO_GERADA e corrija o rumo no novo capítulo.',
+        'Atualize ganchos_pendentes após o novo capítulo, mantendo os abertos, removendo os resolvidos e incluindo os novos.'
+    ];
+    if (active.length) {
+        instructions.algoritmo_de_decisao_pre_geracao.unshift(
+            'Primeiro revise o último capítulo ativo contra gêneros, elementos obrigatórios e cânone. Preencha relatorio_revisao.',
+            'Na mesma resposta, funda TODOS os capítulos ativos com o resumo acumulado e atualize a bíblia completa em atualizacao_canonico. Exclua o capítulo que vai gerar dessa consolidação.'
+        );
+        result.atualizacao_canonico = schema.estrutura_se_consolidou_resumo.atualizacao_canonico;
+        result.atualizacao_canonico.ate_capitulo = active.at(-1).numero;
+        delete result.atualizacao_canonico.novos_capitulos;
+    } else {
+        delete result.relatorio_revisao;
+    }
+    delete schema.estrutura_se_consolidou_resumo;
+}
+
 function validateResponse(response) {
     requireValue(isRecord(response), 'resposta', 'objeto JSON');
     validateStringList(response.ganchos_pendentes, 'ganchos_pendentes');
@@ -137,18 +169,24 @@ function validateResponse(response) {
             requireValue(typeof response.relatorio_revisao.observacoes === 'string', 'relatorio_revisao.observacoes', 'texto');
         }
     } else if (response.acao_executada === 'RESUMO_E_BIBLIA_ATUALIZADOS') {
-        const update = response.atualizacao_canonico;
-        requireValue(isRecord(update), 'atualizacao_canonico', 'objeto JSON');
-        const bible = update.nova_biblia_da_obra;
-        requireValue(isRecord(bible), 'atualizacao_canonico.nova_biblia_da_obra', 'objeto JSON');
-        requireValue(typeof bible.regras_do_mundo === 'string', 'atualizacao_canonico.nova_biblia_da_obra.regras_do_mundo', 'texto');
-        requireValue(Array.isArray(bible.personagens), 'atualizacao_canonico.nova_biblia_da_obra.personagens', 'lista de objetos');
-        bible.personagens.forEach((person, index) => requireValue(isRecord(person), 'atualizacao_canonico.nova_biblia_da_obra.personagens[' + index + ']', 'objeto JSON'));
-        validateStringList(bible.fatos_estabelecidos, 'atualizacao_canonico.nova_biblia_da_obra.fatos_estabelecidos');
-        requireValue(typeof update.novo_resumo_acumulado === 'string', 'atualizacao_canonico.novo_resumo_acumulado', 'texto');
-        requireValue(Array.isArray(update.novos_capitulos) && update.novos_capitulos.length === 0, 'atualizacao_canonico.novos_capitulos', 'lista vazia [] após a consolidação');
+        validateUpdate(response.atualizacao_canonico, false);
     } else {
         throw new Error('acao_executada ausente ou inválida. Use NOVO_CAPITULO_GERADO, REVISAO_E_CORRECAO_GERADA ou RESUMO_E_BIBLIA_ATUALIZADOS.');
+    }
+}
+
+function validateUpdate(update, combined) {
+    requireValue(isRecord(update), 'atualizacao_canonico', 'objeto JSON');
+    const bible = update.nova_biblia_da_obra;
+    requireValue(isRecord(bible), 'atualizacao_canonico.nova_biblia_da_obra', 'objeto JSON');
+    requireValue(typeof bible.regras_do_mundo === 'string', 'atualizacao_canonico.nova_biblia_da_obra.regras_do_mundo', 'texto');
+    requireValue(Array.isArray(bible.personagens), 'atualizacao_canonico.nova_biblia_da_obra.personagens', 'lista de objetos');
+    bible.personagens.forEach((person, index) => requireValue(isRecord(person), 'atualizacao_canonico.nova_biblia_da_obra.personagens[' + index + ']', 'objeto JSON'));
+    validateStringList(bible.fatos_estabelecidos, 'atualizacao_canonico.nova_biblia_da_obra.fatos_estabelecidos');
+    requireValue(typeof update.novo_resumo_acumulado === 'string', 'atualizacao_canonico.novo_resumo_acumulado', 'texto');
+    if (combined) requireValue(update.novo_resumo_acumulado.trim(), 'novo_resumo_acumulado', 'texto não vazio');
+    if (!combined || update.novos_capitulos !== undefined) {
+        requireValue(Array.isArray(update.novos_capitulos) && update.novos_capitulos.length === 0, 'atualizacao_canonico.novos_capitulos', 'lista vazia [] após a consolidação');
     }
 }
 
@@ -177,6 +215,7 @@ function lightNovelApp() {
                 payload.obra.elementos_obrigatorios = payload.obra.elementos_obrigatorios.map(s => s.trim()).filter(s => s !== '');
             }
             
+            if (payload.controle.modo === 'compacto') configureCompact(payload);
             return payload;
         },
 
@@ -267,11 +306,30 @@ function lightNovelApp() {
                 validateResponse(res);
                 const next = JSON.parse(JSON.stringify(this.jsonState));
                 let message;
+                const combined = res.acao_executada !== 'RESUMO_E_BIBLIA_ATUALIZADOS' && res.atualizacao_canonico !== undefined;
+                const previous = next.canonico.capitulos.at(-1);
+                // Uma resposta combinada continua válida se o usuário já voltou ao modo completo.
+                if (combined) {
+                    validateUpdate(res.atualizacao_canonico, true);
+                    requireValue(previous && res.atualizacao_canonico.ate_capitulo === previous.numero, 'ate_capitulo', 'último capítulo ativo');
+                    requireValue(res.relatorio_revisao, 'relatorio_revisao', 'revisão do capítulo anterior');
+                    requireValue(res.capitulo.numero === next.controle.proximo_capitulo_numero && res.capitulo.numero > previous.numero, 'capitulo.numero', 'próximo capítulo');
+                }
+                if (combined || res.acao_executada === 'RESUMO_E_BIBLIA_ATUALIZADOS') {
+                    const update = res.atualizacao_canonico;
+                    next.canonico.biblia_da_obra = update.nova_biblia_da_obra;
+                    next.canonico.resumo_acumulado = update.novo_resumo_acumulado;
+                    next.canonico.capitulos = [];
+                    message = 'Resumo e Bíblia consolidados.';
+                }
 
                 if (res.acao_executada === 'NOVO_CAPITULO_GERADO' || res.acao_executada === 'REVISAO_E_CORRECAO_GERADA') {
                     const chapter = res.capitulo;
                     const exists = next.capitulos_arquivados.some(c => c.numero === chapter.numero);
                     requireValue(exists || chapter.numero === next.controle.proximo_capitulo_numero, 'capitulo.numero', 'próximo capítulo ' + next.controle.proximo_capitulo_numero + ' ou número de um capítulo ativo existente');
+                    if (next.controle.modo === 'compacto' && previous && !exists) {
+                        requireValue(combined, 'atualizacao_canonico', 'resumo e bíblia do ciclo anterior');
+                    }
                     // Substituir capítulos consolidados deixaria o resumo e a bíblia inconsistentes.
                     requireValue(!exists || next.canonico.capitulos.some(c => c.numero === chapter.numero), 'capitulo.numero', 'capítulo ativo; o capítulo ' + chapter.numero + ' já está consolidado no resumo');
                     const replaceChapter = chapters => [...chapters.filter(c => c.numero !== chapter.numero), chapter].sort((a, b) => a.numero - b.numero);
@@ -280,12 +338,7 @@ function lightNovelApp() {
                     next.controle.proximo_capitulo_numero = Math.max(next.controle.proximo_capitulo_numero, chapter.numero + 1);
                     if (res.obra_info?.titulo.trim()) next.obra.titulo = res.obra_info.titulo;
                     message = 'Capítulo ' + chapter.numero + ' integrado com sucesso!';
-                } else {
-                    const update = res.atualizacao_canonico;
-                    next.canonico.biblia_da_obra = update.nova_biblia_da_obra;
-                    next.canonico.resumo_acumulado = update.novo_resumo_acumulado;
-                    next.canonico.capitulos = [];
-                    message = 'Resumo e Bíblia consolidados.';
+                    if (combined) message += ' Resumo e Bíblia atualizados.';
                 }
                 next.canonico.ganchos_pendentes = res.ganchos_pendentes;
                 this.jsonState = next;
@@ -378,6 +431,7 @@ function lightNovelApp() {
                     }
                     if (!loadedState.id) loadedState.id = generateId(); // Garante o ID para saves antigos
 
+                    loadedState.controle.modo = readMode(loadedState.controle.modo);
                     this.jsonState = loadedState;
                     this.notify(`📂 "${work.title}" carregada com sucesso!`, 'success');
                     bootstrap.Modal.getInstance(document.getElementById('loadMemoryModal')).hide();
@@ -400,7 +454,7 @@ function lightNovelApp() {
 
         saveMd() {
             // Usa os comentários escondidos estritamente para o motor interno (ID e métricas)
-            let md = `<!-- METADATA:{"id":"${this.jsonState.id}","proximo_capitulo_numero":${this.jsonState.controle.proximo_capitulo_numero},"limite_capitulos_para_resumo":${this.jsonState.controle.limite_capitulos_para_resumo}} -->\n\n`;
+            let md = `<!-- METADATA:{"modo":"${this.jsonState.controle.modo}","id":"${this.jsonState.id}","proximo_capitulo_numero":${this.jsonState.controle.proximo_capitulo_numero},"limite_capitulos_para_resumo":${this.jsonState.controle.limite_capitulos_para_resumo}} -->\n\n`;
             
             md += `<!-- START_TITULO -->\n# ${this.jsonState.obra.titulo || 'Obra Sem Título'}\n<!-- END_TITULO -->\n\n`;
             
@@ -521,6 +575,7 @@ function lightNovelApp() {
                         requireValue(Number.isSafeInteger(meta.limite_capitulos_para_resumo) && meta.limite_capitulos_para_resumo > 0, 'METADATA.limite_capitulos_para_resumo', 'inteiro positivo');
                         base.id = meta.id;
                         base.controle.proximo_capitulo_numero = meta.proximo_capitulo_numero;
+                        base.controle.modo = readMode(meta.modo);
                         base.controle.limite_capitulos_para_resumo = meta.limite_capitulos_para_resumo;
                     } else {
                         base.id = generateId(); // Fallback

@@ -136,9 +136,17 @@
                             <label class="form-label fw-bold text-info small">Próximo Cap.</label>
                             <input type="number" class="form-control" x-model.number="jsonState.controle.proximo_capitulo_numero">
                         </div>
-                        <div class="col-6">
+                        <div class="col-6" x-show="jsonState.controle.modo === 'completo'">
                             <label class="form-label fw-bold text-info small">Limite p/ Resumo</label>
                             <input type="number" class="form-control" x-model.number="jsonState.controle.limite_capitulos_para_resumo">
+                        </div>
+                        <div class="col-12 mt-2">
+                            <label for="modo" class="form-label fw-bold text-info small">Modo de geração</label>
+                            <select id="modo" class="form-select" x-model="jsonState.controle.modo">
+                                <option value="completo">Completo</option>
+                                <option value="compacto">Compacto</option>
+                            </select>
+                            <small class="text-muted" x-show="jsonState.controle.modo === 'compacto'">A IA revisa o capítulo anterior e resume os ativos ao gerar o próximo. O arquivo mantém o texto integral.</small>
                         </div>
                     </div>
                 </div>
@@ -172,7 +180,7 @@
                 <div class="card-header bg-secondary text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h5 class="card-title mb-0">3. Estado Canônico</h5>
                     <span class="badge bg-dark text-info border border-info">
-                        Capítulos aguardando resumo: <span x-text="jsonState.canonico.capitulos.length"></span> / <span x-text="jsonState.controle.limite_capitulos_para_resumo"></span>
+                        Capítulos aguardando resumo: <span x-text="jsonState.canonico.capitulos.length"></span><span x-show="jsonState.controle.modo === 'completo'"> / <span x-text="jsonState.controle.limite_capitulos_para_resumo"></span></span>
                     </span>
                 </div>
                 <div class="card-body row g-3">
